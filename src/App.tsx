@@ -5,6 +5,7 @@ import { FilmGrain } from "./site/components/FilmGrain"
 import { ProjectPage } from "./site/components/ProjectPage"
 import { WorkSlider } from "./site/components/WorkSlider"
 import { DesignSystemPage } from "./site/components/DesignSystemPage"
+import { QrPage } from "./site/components/QrPage"
 import { CAPTURE, CAPTURE_PAGE, CAPTURE_WORK, HOLD_BROWSE } from "./site/env"
 
 /*
@@ -25,10 +26,13 @@ const slugFromHash = () => {
 /** phones get the stacked layout (see the @media block at the end of site.css) and a short notice first */
 const isPhone = () => window.matchMedia("(max-width: 760px)").matches
 
+const isQr = () => window.location.hash.startsWith("#/qr")
+
 const isDocs = () => window.location.hash.startsWith("#/design-system") || CAPTURE_PAGE === "design-system"
 
 export default function App() {
   const [docs, setDocs] = useState(isDocs)
+  const [qr, setQr] = useState(isQr)
   const [openIdx, setOpenIdx] = useState(slugFromHash)
   const [index, setIndex] = useState(() => Math.max(0, slugFromHash()))
   const [cameBack, setCameBack] = useState(false)
@@ -43,6 +47,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       setDocs(isDocs())
+      setQr(isQr())
       setSection(0)
       const i = slugFromHash()
       setOpenIdx((prev) => {
@@ -59,21 +64,23 @@ export default function App() {
     window.location.hash = `#/work/${projects[i].slug}`
   }, [])
   const goHome = useCallback(() => {
-    if (window.location.hash.startsWith("#/work/") || window.location.hash.startsWith("#/design-system")) window.location.hash = "#/"
+    if (/^#\/(work\/|design-system|qr)/.test(window.location.hash)) window.location.hash = "#/"
   }, [])
 
   const [notice, setNotice] = useState(() => !CAPTURE && isPhone())
   const endNotice = useCallback(() => setNotice(false), [])
 
-  const project = !docs && openIdx >= 0 ? projects[openIdx] : null
+  const project = !docs && !qr && openIdx >= 0 ? projects[openIdx] : null
   if (notice) return <MobileNotice onDone={endNotice} />
   return (
-    <div className={`home${project || docs ? " is-detail" : ""}`}>
+    <div className={`home${project || docs || qr ? " is-detail" : ""}`}>
       <div className="panels">
         <LeftPanel project={project} section={section} docs={docs} />
         <section className="panel panel-right" data-name="panel-right">
-          <SiteHeader onWork={goHome} page={docs ? "design-system" : "work"} />
-          {docs ? (
+          <SiteHeader onWork={goHome} page={docs ? "design-system" : qr ? "qr" : "work"} />
+          {qr ? (
+            <QrPage key="qr" />
+          ) : docs ? (
             <DesignSystemPage key="docs" onSection={setSection} />
           ) : project ? (
             <ProjectPage

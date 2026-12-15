@@ -5,7 +5,7 @@ import { OrbitClock } from "./OrbitClock"
 import { BlurWords, HoverText, RevealWords } from "./text"
 
 /* ---------------------------------------------------------------- header */
-export function SiteHeader({ onWork, page = "work" }: { onWork: () => void; page?: "work" | "design-system" }) {
+export function SiteHeader({ onWork, page = "work" }: { onWork: () => void; page?: "work" | "design-system" | "qr" }) {
   return (
     <header className="site-header mono" data-name="header">
       <nav className="site-nav" aria-label="Primary">
