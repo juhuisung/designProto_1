@@ -509,8 +509,8 @@
 .qr { position: absolute; inset: 0; z-index: 2; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; padding: var(--panel-pad); background: var(--color-bg); }
 .qr canvas { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
 /* a very large mint circle that keeps glowing: faint → a little brighter, never off */
-.qr-glow { position: absolute; left: 100%; top: 50%; width: 120vmin; height: 120vmin; margin: -60vmin 0 0 -60vmin; border-radius: 50%; background: radial-gradient(circle closest-side, var(--glow-halo), var(--glow-core) 45%, var(--color-bg)); filter: blur(36px); opacity: .24; animation: qr-breathe 6s ease-in-out infinite alternate; }
-@keyframes qr-breathe { from { opacity: .24; transform: scale(.97); } to { opacity: .4; transform: scale(1.02); } }
+.qr-glow { position: absolute; left: 100%; top: 50%; width: 120vmin; height: 120vmin; margin: -60vmin 0 0 -60vmin; border-radius: 50%; background: radial-gradient(circle closest-side, var(--glow-halo), var(--glow-core) 45%, var(--color-bg)); filter: blur(36px); opacity: .3; animation: qr-breathe 6s ease-in-out infinite alternate; }
+@keyframes qr-breathe { from { opacity: .3; transform: scale(.97); } to { opacity: .48; transform: scale(1.02); } }
 .qr-slot { position: relative; z-index: 0; width: min(320px, 64vw); aspect-ratio: 1; } /* place holder: the code itself is drawn on the canvas */
 .qr-copy { position: relative; z-index: 2; max-width: 21em; display: flex; flex-direction: column; gap: var(--space-12); opacity: 0; transform: translateY(12px); transition: opacity .9s ease .2s, transform 1.1s var(--ease-out) .2s; }
 .qr.is-done .qr-copy { opacity: 1; transform: none; }
