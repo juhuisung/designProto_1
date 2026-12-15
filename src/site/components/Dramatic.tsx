@@ -21,6 +21,9 @@ export type ScrollGate = {
 export type GateSet = Set<ScrollGate>
 
 const PX_PER_FRAME = 650 // wheel distance per frame — slow on purpose
+/* phones have no wheel: the slot sticks in the view and the frames follow the scroll position */
+const PHONE_SVH_PER_FRAME = 55 // scroll distance per frame, in % of the screen height
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches
 const ease = (t: number) => t * t * (3 - 2 * t)
 
 export function SequenceSlider({
@@ -43,10 +46,45 @@ export function SequenceSlider({
   const N = frames.length
   const doneRef = useRef(onDone)
   doneRef.current = onDone
+  const [phone] = useState(() => !CAPTURE && isPhone())
+  const track = useRef<HTMLDivElement>(null)
+
+  // phones: frames follow the scroll position through a sticky track; the next image follows right after the last frame
+  useEffect(() => {
+    const sc = scroller.current
+    if (!sc || !phone) return
+    doneRef.current(true) // never hold back the rows below
+    const max = N - 1
+    let prog = 0
+    let disp = 0
+    let raf = 0
+    const read = () => {
+      const t = track.current!.getBoundingClientRect()
+      const b = box.current!.getBoundingClientRect()
+      const range = t.height - b.height
+      prog = range > 0 ? clamp01((b.top - t.top) / range) * max : 0
+    }
+    const tick = () => {
+      disp += (prog - disp) * 0.18
+      if (Math.abs(prog - disp) < 0.001) disp = prog
+      const i = Math.min(max - 1, Math.floor(disp))
+      const pos = max <= 0 ? 0 : i + ease(clamp01(disp - i))
+      strip.current!.style.transform = `translate3d(${(-pos * 100) / N}%,0,0)`
+      setShown(Math.round(pos))
+      raf = disp === prog ? 0 : requestAnimationFrame(tick)
+    }
+    const on = () => (read(), void (raf ||= requestAnimationFrame(tick)))
+    sc.addEventListener("scroll", on, { passive: true })
+    on()
+    return () => {
+      sc.removeEventListener("scroll", on)
+      cancelAnimationFrame(raf)
+    }
+  }, [scroller, phone, N])
 
   useEffect(() => {
     const sc = scroller.current
-    if (!sc || CAPTURE) return
+    if (!sc || CAPTURE || phone) return
     const max = N - 1
     let prog = 0 // where the wheel has taken us, in frames
     let disp = 0 // what is drawn, eased toward prog
@@ -109,9 +147,9 @@ export function SequenceSlider({
       gates.delete(gate)
       cancelAnimationFrame(raf)
     }
-  }, [scroller, gates, N])
+  }, [scroller, gates, N, phone])
 
-  return (
+  const slot = (
     <button
       ref={(n) => {
         box.current = n
@@ -130,5 +168,14 @@ export function SequenceSlider({
         </span>
       </span>
     </button>
+  )
+  if (!phone) return slot
+  const r = frames[0].ratio
+  return (
+    <div className="sl-track" ref={track} style={{ height: `calc(${100 / r}vw + ${(N - 1) * PHONE_SVH_PER_FRAME}svh)` }}>
+      <div className="sl-sticky" style={{ top: `max(56px, calc(50svh - ${50 / r}vw))` }}>
+        {slot}
+      </div>
+    </div>
   )
 }

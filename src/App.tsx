@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { projects } from "./site/content"
-import { Curtain, LeftPanel, SiteHeader } from "./site/components/Chrome"
+import { Curtain, LeftPanel, MobileNotice, SiteHeader } from "./site/components/Chrome"
 import { FilmGrain } from "./site/components/FilmGrain"
 import { ProjectPage } from "./site/components/ProjectPage"
 import { WorkSlider } from "./site/components/WorkSlider"
@@ -21,6 +21,9 @@ const slugFromHash = () => {
   const slug = m?.[1] ?? CAPTURE_WORK
   return slug ? projects.findIndex((p) => p.slug === slug) : -1
 }
+
+/** phones get the stacked layout (see the @media block at the end of site.css) and a short notice first */
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches
 
 const isDocs = () => window.location.hash.startsWith("#/design-system") || CAPTURE_PAGE === "design-system"
 
@@ -59,7 +62,11 @@ export default function App() {
     if (window.location.hash.startsWith("#/work/") || window.location.hash.startsWith("#/design-system")) window.location.hash = "#/"
   }, [])
 
+  const [notice, setNotice] = useState(() => !CAPTURE && isPhone())
+  const endNotice = useCallback(() => setNotice(false), [])
+
   const project = !docs && openIdx >= 0 ? projects[openIdx] : null
+  if (notice) return <MobileNotice onDone={endNotice} />
   return (
     <div className={`home${project || docs ? " is-detail" : ""}`}>
       <div className="panels">

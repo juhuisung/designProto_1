@@ -228,12 +228,6 @@
 .ws-item { position: absolute; left: 50%; top: 50%; overflow: hidden; background: var(--color-media); will-change: transform, width, height; cursor: pointer; }
 .ws-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; will-change: transform, opacity; }
 .ws-info { position: absolute; inset: 0; z-index: 200; pointer-events: none; color: var(--ink-on-dark); transition: opacity .5s ease; }
-.ws-slot { position: absolute; top: 50%; height: 1.3em; margin-top: -.65em; overflow: hidden; color: var(--ink-on-dark-60); }
-.ws-slot > span { display: block; }
-.ws-slot .slot-old { position: absolute; top: 0; animation: ch-out .5s var(--ease-out) forwards; }
-.ws-slot .slot-new { animation: ch-in .6s var(--ease-out); }
-.ws-idx { left: var(--panel-pad); }
-.ws-yr { right: var(--panel-pad); text-align: right; }
 .ws-col { position: absolute; top: 50%; width: 0; height: 0; }
 .ws-cats { left: calc(50% - 50px); }
 .ws-names { left: calc(50% + 50px); }
@@ -498,3 +492,72 @@
 .ds-table-row, .ds-scale-row { border-top-color: transparent; transition: border-color .8s ease .4s; }
 .ds-card.is-in .ds-table-row, .ds-card.is-in .ds-scale-row { border-top-color: var(--color-divider); }
 .is-capture .ds-card, .is-capture .ds-item, .is-capture .ds-rise > *, .is-capture .ds-box > .ds-rise, .is-capture .ds-bar { clip-path: none; opacity: 1; transform: none; transition: none; }
+
+/* ============================================================ phone notice (before the site opens on a phone) */
+.mn { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: var(--color-bg); transition: opacity .6s ease .7s; }
+.mn.is-out { opacity: 0; }
+.mn-glow { position: absolute; left: 50%; top: 50%; width: 120vmin; height: 120vmin; margin: -60vmin 0 0 -60vmin; border-radius: 50%; background: radial-gradient(circle closest-side, var(--glow-halo), var(--glow-core) 40%, var(--color-bg)); filter: blur(32px); opacity: 0; animation: mn-breathe 4.2s ease-in-out both; }
+/* one swell: it lights up once, then fades */
+@keyframes mn-breathe { 0% { opacity: 0; transform: scale(.92); } 40% { opacity: .38; transform: scale(1); } 100% { opacity: .03; transform: scale(1.03); } }
+.mn-text { position: relative; margin: 0; padding: 0 var(--space-32); text-align: center; font-family: var(--font-body); font-weight: var(--weight-medium); font-size: var(--text-h6); line-height: var(--leading-body); letter-spacing: var(--tracking-normal); color: var(--color-title); opacity: 0; transition: opacity .8s ease; }
+.mn-sub { position: absolute; left: 0; right: 0; top: calc(50% + var(--space-64)); margin: 0; text-align: center; font-family: var(--font-body); font-weight: var(--weight-light); font-size: var(--text-14); line-height: var(--leading-body); color: var(--color-body); opacity: 0; transition: opacity 1s ease 1s; }
+.mn.is-in .mn-text, .mn.is-in .mn-sub { opacity: 1; }
+.mn.is-out .mn-text, .mn.is-out .mn-sub { opacity: 0; transition-duration: .7s; transition-delay: 0s; }
+
+/* ============================================================ phones: one column, edge to edge, left part on top */
+.pm-info-m { display: none; }
+@media (max-width: 760px) {
+  .home { padding: 0; }
+  .panels { display: flex; flex-direction: column; gap: 0; }
+  .panel-left { margin: 0; flex: 0 0 50svh; padding: var(--space-20); }
+  .panel-right { flex: 1 1 auto; }
+  .home.is-detail .panel-left { display: none; }
+  .site-header { position: fixed; padding: var(--space-20); }
+  .panel-left { padding-top: var(--space-64); }
+  .site-nav { gap: var(--space-16); }
+  /* home picker: smaller labels so the longest name fits beside the ticks */
+  .ws-label { font-size: var(--text-14); }
+  .ws-cats { left: calc(50% - 24px); }
+  .ws-names { left: calc(50% + 24px); }
+  .ws-ticks { left: calc(50% - 14px); width: 28px; }
+  .ws-tick { width: 28px; }
+
+  /* each part: its text first, then its media */
+  .pm-info-m { display: block; background: var(--tint); padding: var(--space-64) var(--space-20) var(--space-32); }
+  .pm-info-m .pl-project { position: relative; inset: auto; padding: 0; overflow: visible; }
+  .pm-info-m .pl-project-row { grid-template-columns: 34% 1fr; }
+  .pm-info-m .is-stack .pl-project-row { grid-template-columns: 1fr; gap: var(--space-8); }
+  .pm-sec + .pm-sec, .ds .pm-sec + .pm-sec { margin-top: 0; }
+  .pm-hero { height: auto; aspect-ratio: 823 / 884; }
+  .pm-next { min-height: 100svh; padding: var(--space-64) 0; }
+  .pm-next-inner { width: 84%; }
+  .pm-next-hover { padding-top: 96px; }
+
+  /* Overview turn: sticky slot, frames follow the scroll */
+  .sl-track { position: relative; }
+  .pm.is-holding .pm-row--seq ~ * { opacity: 1; transform: none; pointer-events: auto; } /* never hold the rows below on phones */
+  .sl-sticky { position: sticky; }
+  /* lead images: zoom in from the dark when they come into view */
+  .pm-hero img { opacity: 0; transform: scale(1.18); transition: transform 1.6s var(--ease-out), opacity 1s ease; }
+  .pm-hero.is-in img { opacity: 1; transform: none; }
+
+  /* design system docs */
+  .ds-card { padding: var(--space-20); }
+  .ds-cover { min-height: 80svh; }
+  .ds-display { font-size: var(--text-h1); }
+  .ds-figures, .ds-swatches, .ds-fams, .ds-weights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ds-boxscale, .ds-table, .ds-comps { grid-template-columns: minmax(0, 1fr); }
+  .ds-comp.is-wide { grid-column: auto; }
+  .ds-scale-row { grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: var(--space-8); }
+  .ds-scale-row .ds-value { max-width: 7em; }
+  .ds-scale-sample { overflow: hidden; }
+  .ds-space-row { grid-template-columns: 6.5em minmax(0, 1fr) 5em; gap: var(--space-8); }
+}
+
+/* touch screens have no hover: NEXT plays its hover state once it comes into view */
+@media (hover: none) {
+  .pm-next-hover.is-seen .ht-ch { transition-duration: .7s; }
+  .pm-next-hover.is-seen .ht-cur .ht-ch { transform: translateY(-110%); }
+  .pm-next-hover.is-seen .ht-next .ht-ch { transform: translateY(0); }
+  .pm-next-hover.is-seen .pm-next-card img { transform: scale(1.08); transition-duration: 1.6s; }
+}

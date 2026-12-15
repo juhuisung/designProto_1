@@ -29,7 +29,7 @@ export function SiteHeader({ onWork, page = "work" }: { onWork: () => void; page
 }
 
 /* ---------------------------------------------------------------- left panel */
-function ProjectInfo({ info, name }: { info: Info; name: string }) {
+export function ProjectInfo({ info, name }: { info: Info; name: string }) {
   const [inn, setIn] = useState(false)
   useEffect(() => {
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setIn(true)))
@@ -130,6 +130,42 @@ function DocsInfoStack() {
           <ProjectInfo info={d} name={`design-system/info-${i + 1}`} />
         </div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * Phones: the left panel's text for one part, placed in the page flow above that part's media
+ * (hidden on desktop, where the left panel shows it).
+ */
+export function MobileInfo({ info, name }: { info: Info; name: string }) {
+  return (
+    <div className="pm-info-m" style={{ "--tint": info.tint } as CSSProperties}>
+      <ProjectInfo info={info} name={name} />
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- phone notice */
+/** Before the site opens on a phone: a short note on a white screen with the lamp's mint glow breathing behind it. */
+export function MobileNotice({ onDone }: { onDone: () => void }) {
+  const [inn, setIn] = useState(false)
+  const [out, setOut] = useState(false)
+  useEffect(() => {
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setIn(true)))
+    const a = window.setTimeout(() => setOut(true), 3600)
+    const b = window.setTimeout(onDone, 4800)
+    return () => (cancelAnimationFrame(r), window.clearTimeout(a), window.clearTimeout(b))
+  }, [onDone])
+  return (
+    <div className={`mn${inn ? " is-in" : ""}${out ? " is-out" : ""}`} role="status">
+      <div className="mn-glow" aria-hidden="true" />
+      <p className="mn-text">
+        PC 환경에서 접속하시면
+        <br />
+        더욱 쾌적하게 감상하실 수 있습니다.
+      </p>
+      <p className="mn-sub">천천히 스크롤하며 감상해주세요</p>
     </div>
   )
 }
