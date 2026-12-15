@@ -15,6 +15,11 @@ const IN_STAGGER = 22 // delay between threads when the ring is drawn back
 const PAUSE_MS = 350 // empty dial before the next ring starts
 const CENTRE_MS = 150 // how often the centre angle may change
 
+/* phones: fewer, slower numbers so they don't overlap — one reading every 2 s, drawn as two threads */
+const PHONE_GAP = 2000 // ms between readings
+const PHONE_CENTRE_MS = 1000 // ms between centre-angle changes
+const PHONE_THREADS = 2 // threads per reading (one carries the number)
+
 /* no board: the dial breathes very slowly on its own so people can watch the light come up and go down */
 const DEMO_PERIOD = 32000 // one full rise and fall (ms)
 const DEMO_TILT = 60 // tilt shown at the top of the breath (°)
@@ -84,26 +89,33 @@ export function OrbitClock({ active = true }: { active?: boolean }) {
     const born: number[] = new Array(SLOTS).fill(0)
     const seqOf: number[] = new Array(SLOTS).fill(-1)
     const panel = wrap.current?.closest<HTMLElement>(".panel-left") ?? null
+    const phone = window.matchMedia("(max-width: 760px)").matches
+    const gap = phone ? PHONE_GAP : READING_GAP
+    const centreMs = phone ? PHONE_CENTRE_MS : CENTRE_MS
+    const threads = phone ? PHONE_THREADS : 1
 
     const place = (tilt: number, at: number) => {
-      head++
-      const slot = head % SLOTS
-      seqOf[slot] = head
-      born[slot] = at
-      const el = spans.current[slot]
-      if (el) el.textContent = String(Math.round(tilt))
+      for (let k = 0; k < threads; k++) {
+        head++
+        const slot = head % SLOTS
+        seqOf[slot] = head
+        born[slot] = at + k * 140
+        const el = spans.current[slot]
+        // only the last thread of a reading carries its number
+        if (el) el.textContent = k === threads - 1 ? String(Math.round(tilt)) : ""
+      }
     }
 
     const unsub = subscribeSensor(
       (r) => {
         const now = performance.now()
         level = r.on ? r.level : 0
-        if (now - lastCentreAt > CENTRE_MS) {
+        if (now - lastCentreAt > centreMs) {
           lastCentreAt = now
           setAngle(Math.round(r.tilt))
           setLight({ on: r.on, pct: Math.round(r.level * 100) })
         }
-        if (collapseAt || now - lastLabelAt < READING_GAP) return
+        if (collapseAt || now - lastLabelAt < gap) return
         lastLabelAt = now
         place(r.tilt, now)
       },
@@ -113,7 +125,7 @@ export function OrbitClock({ active = true }: { active?: boolean }) {
           seqOf.fill(-1)
           collapseAt = 0
           ringStart = head + 1
-          rows.slice(-INTRO).forEach((r, i) => place(r.tilt, t0 + i * 45))
+          rows.slice(-Math.round(INTRO / threads)).forEach((r, i) => place(r.tilt, t0 + i * 45 * threads))
           headF = head
           lastLabelAt = t0
         },
@@ -137,12 +149,12 @@ export function OrbitClock({ active = true }: { active?: boolean }) {
         const k = 0.5 - 0.5 * Math.cos(((now - demoAt) / DEMO_PERIOD) * Math.PI * 2)
         const tilt = k * DEMO_TILT
         level = k
-        if (now - lastCentreAt > CENTRE_MS * 4) {
+        if (now - lastCentreAt > (phone ? centreMs : CENTRE_MS * 4)) {
           lastCentreAt = now
           setAngle(Math.round(tilt))
           setLight({ on: k > 0.02, pct: Math.round(k * 100) })
         }
-        if (!collapseAt && now - lastLabelAt >= READING_GAP) {
+        if (!collapseAt && now - lastLabelAt >= gap) {
           lastLabelAt = now
           place(tilt, now)
         }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { CAPTURE } from "../env"
 
 /** true once the element has scrolled into view (stays true). */
-export function useInView<T extends Element>(threshold = 0.25) {
+export function useInView<T extends Element>(threshold = 0.25, rootMargin = "0px") {
   const ref = useRef<T>(null)
   const [inView, setInView] = useState(CAPTURE)
   useEffect(() => {
@@ -15,10 +15,10 @@ export function useInView<T extends Element>(threshold = 0.25) {
           io.disconnect()
         }
       },
-      { threshold },
+      { threshold, rootMargin },
     )
     io.observe(el)
     return () => io.disconnect()
-  }, [threshold])
+  }, [threshold, rootMargin])
   return [ref, inView] as const
 }

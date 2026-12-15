@@ -6,7 +6,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react"
-import { palette, swatches } from "../content"
+import { designSystem, palette, swatches } from "../content"
+import { MobileInfo } from "./Chrome"
 import { readTokens, runAudit, type TokenGroup } from "../audit"
 import { CAPTURE } from "../env"
 import { raw } from "../tokens"
@@ -154,6 +155,7 @@ export function DesignSystemPage({
       <div className="pm">
         {/* ------------------------------------------------ cover */}
         <section className="pm-sec" ref={sec(0)} data-name="ds/cover">
+          <MobileInfo info={designSystem[0]} name="design-system/info-m-1" />
           <Card className="ds-cover">
             <h2 className="ds-display">
               <RevealWords text="Simply lit." delay={0.2} />
@@ -184,6 +186,7 @@ export function DesignSystemPage({
 
         {/* ------------------------------------------------ colour */}
         <section className="pm-sec" ref={sec(1)} data-name="ds/colour">
+          <MobileInfo info={designSystem[1]} name="design-system/info-m-2" />
           {colourGroups.map((g) => (
             <Card
               key={g.group}
@@ -211,6 +214,7 @@ export function DesignSystemPage({
 
         {/* ------------------------------------------------ typography */}
         <section className="pm-sec" ref={sec(2)} data-name="ds/type">
+          <MobileInfo info={designSystem[2]} name="design-system/info-m-3" />
           <Card title="Families">
             <div className="ds-fams">
               {fam.map((t, i) => (
@@ -311,6 +315,7 @@ export function DesignSystemPage({
 
         {/* ------------------------------------------------ spacing */}
         <section className="pm-sec" ref={sec(3)} data-name="ds/space">
+          <MobileInfo info={designSystem[3]} name="design-system/info-m-4" />
           <Card title="Space">
             <div className="ds-space">
               {space.map((t, i) => (
@@ -340,6 +345,7 @@ export function DesignSystemPage({
 
         {/* ------------------------------------------------ components */}
         <section className="pm-sec" ref={sec(4)} data-name="ds/components">
+          <MobileInfo info={designSystem[4]} name="design-system/info-m-5" />
           <Card title="Components">
             <div className="ds-comps">
               <Comp name="Label" tokens="mono, text-mono-12, color-body">
@@ -415,6 +421,7 @@ export function DesignSystemPage({
 
         {/* ------------------------------------------------ audit */}
         <section className="pm-sec" ref={sec(5)} data-name="ds/audit">
+          <MobileInfo info={designSystem[5]} name="design-system/info-m-6" />
           <Card
             title="Audit"
             className="ds-audit"

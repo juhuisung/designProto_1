@@ -22,29 +22,11 @@ const mod = (a: number, n: number) => ((a % n) + n) % n
 /** signed distance from `pos` to item `k` on a loop of `n` */
 const wrapDist = (k: number, pos: number, n: number) => mod(k - pos + n / 2, n) - n / 2
 
-const pad = (n: number) => String(n).padStart(2, "0")
 /** wheel distance that moves the column by one project */
 const PX_PER_ITEM = 300
 /** how long the wheel must rest before the column snaps to the nearest project */
 const SNAP_MS = 140
 const smooth = (t: number) => t * t * (3 - 2 * t)
-
-function Slot({ text, className }: { text: string; className: string }) {
-  const [s, setS] = useState({ cur: text, old: null as string | null, n: 0 })
-  useEffect(() => setS((p) => (p.cur === text ? p : { cur: text, old: p.cur, n: p.n + 1 })), [text])
-  return (
-    <div className={`ws-slot mono ${className}`}>
-      {s.old !== null && (
-        <span className="slot-old" key={`o${s.n}`}>
-          {s.old}
-        </span>
-      )}
-      <span className={s.n ? "slot-new" : ""} key={`n${s.n}`}>
-        {s.cur}
-      </span>
-    </div>
-  )
-}
 
 /**
  * Home "selected work" slider.
@@ -233,8 +215,6 @@ export function WorkSlider({ projects, initialIndex, intro, fromProject, holdBro
       const showInfo = clamp01((s.intro - 0.85) / 0.15) * (1 - s.open)
       if (info.current) {
         info.current.style.opacity = String(showInfo)
-        // index + year only while browsing (Figma 01 idle has neither)
-        info.current.querySelectorAll<HTMLElement>(".ws-slot").forEach((el) => (el.style.opacity = String(1 - s.e)))
       }
       // labels grow and shrink continuously with the column: the nearer the middle, the bigger
       for (let i = 0; i < n; i++) {
@@ -295,7 +275,6 @@ export function WorkSlider({ projects, initialIndex, intro, fromProject, holdBro
         </div>
       ))}
       <div className="ws-info" ref={info} style={{ opacity: 0 }} aria-live="polite">
-        <Slot className="ws-idx" text={pad(active + 1)} />
         <div className="ws-col ws-cats">
           {projects.map((pr, i) => (
             <div className="ws-label" key={pr.slug} ref={(el) => void (cats.current[i] = el)}>
@@ -315,7 +294,6 @@ export function WorkSlider({ projects, initialIndex, intro, fromProject, holdBro
             </div>
           ))}
         </div>
-        <Slot className="ws-yr" text={p.year} />
       </div>
     </div>
   )

@@ -2,6 +2,18 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { MediaRow, Project, Tile } from "../content"
 import { site } from "../content"
 import { HoverText } from "./text"
+import { MobileInfo } from "./Chrome"
+import { useInView } from "./MediaExtras"
+
+/** A part's lead image. On phones it zooms in from the dark once it scrolls into view. */
+function Hero({ tile, name, onOpen }: { tile: Tile; name: string; onOpen: (el: HTMLElement) => void }) {
+  const [ref, inView] = useInView<HTMLButtonElement>(0.15)
+  return (
+    <button ref={ref} className={`pm-hero${inView ? " is-in" : ""}`} onClick={(e) => onOpen(e.currentTarget)} data-name={name}>
+      <img src={tile.src} alt={tile.alt} />
+    </button>
+  )
+}
 import { SequenceSlider, type GateSet } from "./Dramatic"
 import { Preview, type PreviewState } from "./Preview"
 import { EmbedBox, FadeStack, FigurePair, RiseStack, SpecimenPair, StandWords } from "./Live"
@@ -150,7 +162,7 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
   }, [project.slug]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // every image, in page order, for the lightbox
-  const parts = project.sections ?? [{ hero: project.hero, media: project.media }]
+  const parts = project.sections ?? [project]
   const tiles: Tile[] = []
   parts.forEach((part) => {
     tiles.push(part.hero)
@@ -253,6 +265,8 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
             )
   }
 
+  // NEXT: on touch screens it plays its hover state once it comes into view
+  const [nextRef, nextSeen] = useInView<HTMLButtonElement>(0.9, "0px 0px -20% 0px")
   return (
     <>
       <div
@@ -266,13 +280,8 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
             const heroAt = n === 0 && pi === 0 ? 0 : ++n
             const content = (
               <>
-                <button
-                  className="pm-hero"
-                  onClick={(e) => openAt(heroAt)(e.currentTarget)}
-                  data-name={`media/${project.slug}/hero${pi ? `-${pi + 1}` : ""}`}
-                >
-                  <img src={part.hero.src} alt={part.hero.alt} />
-                </button>
+                <MobileInfo info={part} name={`project/${project.slug}/info-m${pi ? `-${pi + 1}` : ""}`} />
+                <Hero tile={part.hero} name={`media/${project.slug}/hero${pi ? `-${pi + 1}` : ""}`} onOpen={(el) => openAt(heroAt)(el)} />
                 {part.media.map((row, r) => renderRow(row, `${pi}-${r}`))}
               </>
             )
@@ -288,7 +297,7 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
           })}
           <section className="pm-next" data-name="next-project">
             <div className="pm-next-inner">
-              <button className="pm-next-hover ht-host" onClick={(e) => goNext(e.currentTarget.querySelector<HTMLElement>(".pm-next-card"))}>
+              <button ref={nextRef} className={`pm-next-hover ht-host${nextSeen ? " is-seen" : ""}`} onClick={(e) => goNext(e.currentTarget.querySelector<HTMLElement>(".pm-next-card"))}>
                 <p className="pm-next-label">
                   <HoverText text={site.nextLabel} />
                 </p>
