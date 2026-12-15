@@ -311,7 +311,7 @@ export const projects: Project[] = [
       },
       { label: "SDG", lead: "SDG 10. 불평등 감소", value: "신체적 조건에 따른 제품 사용의 격차를 줄이고 포용적인 사용 환경을 지향합니다." },
     ],
-    tags: ["Project", "Background", "2026"],
+    tags: ["Background", "Project Goal", "SDG"],
     media: [
       {
         kind: "figures",
@@ -347,9 +347,10 @@ export const projects: Project[] = [
         value:
           "기울기 센서를 활용해 들어 올리는 동작만으로 빛을 켜고, 자연스러운 움직임으로 빛의 방향과 밝기를 조절하는 휴대용 조명입니다. 직관적인 인터랙션과 인체공학적인 형태를 통해 일상 속 다양한 상황에서 편안한 조명 경험을 제공합니다.",
       },
-      { label: "Mood", value: "Soft, Retro-Chic, Approachable" },
-      { label: "Shape", value: "Cylindrical, Technology with Style" },
-      { label: "CMF", value: "Pastel Mint, Semi-Gloss, Brushed Aluminium, Translucent" },
+      { label: "Design Keywords", value: "Effortless, Retro-Chic, Inclusive" },
+      { label: "Mood", value: "부드러운, 레트로 시크, 감각적인" },
+      { label: "Shape", value: "원통형, 산업적 디자인" },
+      { label: "CMF", value: "파스텔 민트, 반광택, 알루미늄, 반투명" },
     ],
     tags: ["Design", "Concept", "Detail"],
     media: [
@@ -390,7 +391,7 @@ export const projects: Project[] = [
           "모든 전자 부품을 제품 몸통 내부에 통합하여 외부 노출을 최소화했습니다. 특히 빵판을 LED 바로 위에 수직으로 배치해 내부 공간을 효율적으로 활용하고, 전체 하우징의 부피를 최소화했습니다.",
       },
     ],
-    tags: ["04/05", "/ 2026", "Engineering"],
+    tags: ["Main Board", "Sensor", "Housing"],
     media: [
       {
         kind: "embed",
@@ -405,7 +406,7 @@ export const projects: Project[] = [
     slug: "scenario",
     ...scenarioSections[0],
     year: "2026",
-    tags: ["05/05", "/ 2026", "Application"],
+    tags: ["Scenario 1", "Scenario 2", "Design Insight"],
     media: [],
     sections: scenarioSections,
   },
