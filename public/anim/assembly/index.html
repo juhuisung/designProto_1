@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>램프 조립 애니메이션</title>
+<meta name="claude:search" content="ESP32, 기울기 센서, 듀폰 점퍼선, 16구 네오픽셀 링이 브레드보드에 차례로 꽂히는 정사각형 3D 애니메이션. 글자 없이 자동으로 반복 재생되고, 마지막에 링이 켜지며 하우징 안에 세워집니다.">
+<style>
+html,body{margin:0;height:100%;background:#f5f5f7;overflow:hidden}
+body{display:grid;place-items:center}
+#c{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
+</script>
+</head>
+<body>
+<canvas id="c" aria-label="램프 부품 조립 애니메이션"></canvas>
+<script type="module" src="anim.js"></script>
+</body>
+</html>
