@@ -116,7 +116,15 @@ export const site = {
   nav: [
     { id: "work", label: "Work" },
     { id: "design-system", label: "Design system" },
+    { id: "qr", label: "QR" },
   ],
+  /** the published address — what the QR tab encodes */
+  url: "https://juhuisung.github.io/designProto_1/",
+  /** viewing notes: phone notice and QR tab */
+  notice: {
+    pc: "PC 환경에서 접속하시면\n더욱 쾌적하게 감상하실 수 있습니다.",
+    mobile: "모바일에서는 천천히 스크롤하며 감상해주세요.",
+  },
   headerRight: "Design prototyping",
   nextLabel: "Next",
 }
