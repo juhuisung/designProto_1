@@ -19,3 +19,8 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# local only
+.DS_Store
+..md
+.claude/settings.local.json

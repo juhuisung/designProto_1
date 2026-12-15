@@ -9,17 +9,15 @@
 //   drops in from above, tumbles, rattles and settles where the image was.
 
 import * as THREE from 'three';
-import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-// binary copy of models/levit_lamp2.stl (same geometry, ~4× smaller download)
-const MODEL_URL = `${import.meta.env.BASE_URL}models/levit_lamp2_bin.stl`;
-const MODEL_WIDTH = 286; // STL x-extent in mm (-81 … 205)
+const MODEL_URL = `${import.meta.env.BASE_URL}models/levit_lamp_light.glb`;
+const MODEL_WIDTH = 282;
 
 /* ------------------------------ tuning ------------------------------- */
 const LAMP = {
-  x: 720, // centre, px from the left of the 1440px .design-frame
   width: 635, // on-screen width in px
   tilt: 0.2, // constant lean toward the camera (rad)
   yawStart: -0.12, // turns at the top of the page (1 = full turn)
@@ -63,87 +61,34 @@ rim.position.set(0.8, 0.4, -1);
 scene.add(rim);
 
 /* ------------------------------- lamp -------------------------------- */
-const mats = {
-  yellow: new THREE.MeshPhysicalMaterial({
-    color: 0xb8821a,
-    roughness: 0.66,
-    sheen: 0.3,
-    sheenColor: new THREE.Color(0xf2c66a),
-    sheenRoughness: 0.8,
-    envMapIntensity: 0.55,
-  }),
-  steel: new THREE.MeshStandardMaterial({ color: 0xc9c7c2, metalness: 1, roughness: 0.3, envMapIntensity: 1.1 }),
-  frost: new THREE.MeshPhysicalMaterial({
-    color: 0xf3eee6,
-    roughness: 0.55,
-    transmission: 0.35,
-    thickness: 8,
-    transparent: true,
-    opacity: 0.92,
-    emissive: new THREE.Color(0xffd08a),
-    emissiveIntensity: 0.12,
-  }),
-};
-
-// The STL is one merged OpenSCAD mesh, so triangles are assigned a material by
-// position (levit_lamp2.stl: mm, Z up, body axis at x=y=0, body radius 46,
-// metal rings 46.76, handle out to x=-81, arm starts at x=60).
-function classify(cx, cy, cz) {
-  const r = Math.hypot(cx, cy);
-  if (cx < -46.9 && r > 46.9) return 'steel'; // handle
-  if (cx > 46.9 && cx < 60 && cz > 100) return 'steel'; // arm joint
-  if (cx > 150 && cz < 10.5) return 'steel'; // foot cap
-  if (r <= 47.2) {
-    if (cz < 15) return 'frost'; // light diffuser
-    if (cz < 18.5) return 'steel'; // lower ring
-    if (cz > 151 && cz < 155.5) return 'steel'; // upper ring
-  }
-  return 'yellow';
-}
-
-function splitGeometry(geometry) {
-  const pos = geometry.getAttribute('position').array;
-  const buckets = { yellow: [], steel: [], frost: [] };
-  for (let i = 0; i < pos.length; i += 9) {
-    const cx = (pos[i] + pos[i + 3] + pos[i + 6]) / 3;
-    const cy = (pos[i + 1] + pos[i + 4] + pos[i + 7]) / 3;
-    const cz = (pos[i + 2] + pos[i + 5] + pos[i + 8]) / 3;
-    const b = buckets[classify(cx, cy, cz)];
-    for (let k = 0; k < 9; k++) b.push(pos[i + k]);
-  }
-  const out = {};
-  for (const [name, arr] of Object.entries(buckets)) {
-    if (!arr.length) continue;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    out[name] = toCreasedNormals(g, THREE.MathUtils.degToRad(32));
-  }
-  return out;
-}
-
-// lamp (screen position + scale) → lampSpin (yaw / tilt) → model (Z-up → Y-up, centred)
+// lamp (screen position + scale) → lampSpin (yaw / tilt) → centred GLB
 const lamp = new THREE.Group();
 const lampSpin = new THREE.Group();
 const model = new THREE.Group();
 lamp.add(lampSpin);
 lampSpin.add(model);
-model.rotation.x = -Math.PI / 2;
 lamp.visible = false;
 scene.add(lamp);
 
 let lampReady = false;
 let lampFade = 0;
-new STLLoader().load(MODEL_URL, (geometry) => {
-  geometry.computeBoundingBox();
-  const c = geometry.boundingBox.getCenter(new THREE.Vector3());
-  for (const [name, g] of Object.entries(splitGeometry(geometry))) {
-    const mesh = new THREE.Mesh(g, mats[name]);
-    mesh.position.set(-c.x, -c.y, -c.z);
-    model.add(mesh);
-  }
-  lampReady = true;
-  canvas.classList.add('is-ready');
-});
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+loader.load(
+  MODEL_URL,
+  (gltf) => {
+    gltf.scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const center = box.getCenter(new THREE.Vector3());
+    gltf.scene.position.sub(center);
+    gltf.scene.scale.setScalar(1000);
+    model.add(gltf.scene);
+    lampReady = true;
+    canvas.classList.add('is-ready');
+  },
+  undefined,
+  (error) => console.error('Failed to load the lamp GLB:', error),
+);
 
 /* ------------------------------- cube -------------------------------- */
 const footer = document.querySelector('.frame-footer');
@@ -214,8 +159,6 @@ let vw = 0;
 let vh = 0;
 let maxScroll = 1;
 let footerTop = 0;
-const frameEl = document.querySelector('.design-frame');
-
 function resize() {
   vw = window.innerWidth;
   vh = window.innerHeight;
@@ -254,11 +197,11 @@ function frame() {
   // --- lamp: fixed centre, slow single-axis turn, zoom-out before the footer
   const footerEnters = footerTop - vh; // scrollY at which the footer's top edge reaches the bottom of the screen
   const exit = clamp01((smooth - (footerEnters - LAMP.exitLength)) / LAMP.exitLength);
-  const frameLeft = frameEl ? frameEl.getBoundingClientRect().left : (vw - 1440) / 2;
   if (lampReady) lampFade = Math.min(1, lampFade + dt * 1.5);
-  const lampScale = (LAMP.width / MODEL_WIDTH) * (0.94 + 0.06 * lampFade) * (1 - easeInCubic(exit));
+  const scrollBreath = prefersReducedMotion ? 1 : 1 + 0.018 * Math.sin(smooth / 145);
+  const lampScale = (LAMP.width / MODEL_WIDTH) * (0.94 + 0.06 * lampFade) * scrollBreath * (1 - easeInCubic(exit));
   lamp.visible = lampReady && lampScale > 0.001;
-  toWorld(frameLeft + LAMP.x, vh / 2, lamp.position);
+  toWorld(vw / 2, vh / 2, lamp.position);
   lamp.scale.setScalar(Math.max(lampScale, 0.0001));
   lampSpin.rotation.set(LAMP.tilt, (LAMP.yawStart + smooth * LAMP.yawPerPx) * Math.PI * 2, 0);
 

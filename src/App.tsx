@@ -1,68 +1,101 @@
 import { useCallback, useEffect, useState } from "react"
-import { ConnectionControl } from "./components/ConnectionControl"
-import { PowerToggle } from "./components/PowerToggle"
-import { ProductHeader } from "./components/ProductHeader"
-import { SensorChart } from "./components/SensorChart"
-import { SensorMoon } from "./components/SensorMoon"
-import {
-  connectSensor,
-  disconnectSensor,
-  loadPower,
-  type Reading,
-  type Status,
-} from "./lib/device"
-import { MAX_POINTS } from "./product"
+import { projects } from "./site/content"
+import { Curtain, LeftPanel, SiteHeader } from "./site/components/Chrome"
+import { FilmGrain } from "./site/components/FilmGrain"
+import { ProjectPage } from "./site/components/ProjectPage"
+import { WorkSlider } from "./site/components/WorkSlider"
+import { DesignSystemPage } from "./site/components/DesignSystemPage"
+import { CAPTURE, CAPTURE_PAGE, CAPTURE_WORK, HOLD_BROWSE } from "./site/env"
+
+/*
+ * Routes (hash based, so it works on GitHub Pages):
+ *   #/                 home (clock + work slider)
+ *   #/work/<slug>      project page
+ *   #/design-system    design system docs (tokens, components, audit)
+ * Add ?capture to the URL to lay pages out flat for the Figma capture,
+ * and ?capture&state=browse to freeze the home slider mid-browse.
+ */
+
+const slugFromHash = () => {
+  const m = window.location.hash.match(/^#\/work\/([\w-]+)/)
+  const slug = m?.[1] ?? CAPTURE_WORK
+  return slug ? projects.findIndex((p) => p.slug === slug) : -1
+}
+
+const isDocs = () => window.location.hash.startsWith("#/design-system") || CAPTURE_PAGE === "design-system"
 
 export default function App() {
-  const [status, setStatus] = useState<Status>("disconnected")
-  const [power, setPower] = useState(false)
-  const [readings, setReadings] = useState<Reading[]>([])
-
-  const handleReading = useCallback((reading: Reading) => {
-    setReadings((current) => [...current, reading].slice(-MAX_POINTS))
+  const [docs, setDocs] = useState(isDocs)
+  const [openIdx, setOpenIdx] = useState(slugFromHash)
+  const [index, setIndex] = useState(() => Math.max(0, slugFromHash()))
+  const [cameBack, setCameBack] = useState(false)
+  const [section, setSection] = useState(0)
+  useEffect(() => setSection(0), [openIdx])
+  const [firstLoad] = useState(() => slugFromHash() < 0 && !isDocs() && !CAPTURE)
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-capture", CAPTURE)
+    document.documentElement.classList.toggle("is-browse", CAPTURE && HOLD_BROWSE)
   }, [])
-
-  const handleConnect = useCallback(async () => {
-    if (status === "connected") {
-      await disconnectSensor()
-      setStatus("disconnected")
-      return
-    }
-
-    await connectSensor({
-      onInit: (initialReadings) =>
-        setReadings(initialReadings.slice(-MAX_POINTS)),
-      onReading: handleReading,
-      onStatus: setStatus,
-    })
-  }, [handleReading, status])
 
   useEffect(() => {
-    let active = true
-
-    void loadPower().then((initialPower) => {
-      if (active) setPower(initialPower)
-    })
-
-    return () => {
-      active = false
-      void disconnectSensor()
+    const onHash = () => {
+      setDocs(isDocs())
+      setSection(0)
+      const i = slugFromHash()
+      setOpenIdx((prev) => {
+        if (prev >= 0 && i < 0) setCameBack(true)
+        return i
+      })
+      if (i >= 0) setIndex(i)
     }
+    window.addEventListener("hashchange", onHash)
+    return () => window.removeEventListener("hashchange", onHash)
   }, [])
 
-  const currentValue = readings.at(-1)?.value
+  const open = useCallback((i: number) => {
+    window.location.hash = `#/work/${projects[i].slug}`
+  }, [])
+  const goHome = useCallback(() => {
+    if (window.location.hash.startsWith("#/work/") || window.location.hash.startsWith("#/design-system")) window.location.hash = "#/"
+  }, [])
 
+  const project = !docs && openIdx >= 0 ? projects[openIdx] : null
   return (
-    <main className="app-shell">
-      <ProductHeader />
-      <SensorMoon value={currentValue} power={power} />
-      <div className="dashboard-grid">
-        <section className="controls" aria-label="조명 제어">
-          <ConnectionControl status={status} onToggle={handleConnect} />
-          <PowerToggle power={power} setPower={setPower} />
+    <div className={`home${project || docs ? " is-detail" : ""}`}>
+      <div className="panels">
+        <LeftPanel project={project} section={section} docs={docs} />
+        <section className="panel panel-right" data-name="panel-right">
+          <SiteHeader onWork={goHome} page={docs ? "design-system" : "work"} />
+          {docs ? (
+            <DesignSystemPage key="docs" onSection={setSection} />
+          ) : project ? (
+            <ProjectPage
+              key="project"
+              project={project}
+              index={openIdx}
+              total={projects.length}
+              next={projects[(openIdx + 1) % projects.length]}
+              capture={CAPTURE}
+              onNext={() => open((openIdx + 1) % projects.length)}
+              onClose={goHome}
+              onSection={setSection}
+            />
+          ) : (
+            <WorkSlider
+              key="slider"
+              projects={projects}
+              initialIndex={index}
+              intro={firstLoad && !cameBack}
+              fromProject={cameBack}
+              holdBrowse={HOLD_BROWSE}
+              onIndexChange={setIndex}
+              onOpen={open}
+            />
+          )}
         </section>
-        <SensorChart readings={readings} />
       </div>
-    </main>
+      {firstLoad && <Curtain />}
+      {!CAPTURE && <FilmGrain />}
+    </div>
   )
 }
