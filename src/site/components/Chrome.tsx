@@ -5,7 +5,7 @@ import { OrbitClock } from "./OrbitClock"
 import { BlurWords, HoverText, RevealWords } from "./text"
 
 /* ---------------------------------------------------------------- header */
-export function SiteHeader({ onWork, page = "work" }: { onWork: () => void; page?: "work" | "design-system" | "qr" }) {
+export function SiteHeader({ onWork, page = "work" }: { onWork: () => void; page?: "work" | "design-system" | "qr" | "sensor" }) {
   return (
     <header className="site-header mono" data-name="header">
       <nav className="site-nav" aria-label="Primary">
@@ -21,9 +21,12 @@ export function SiteHeader({ onWork, page = "work" }: { onWork: () => void; page
           ),
         )}
       </nav>
-      <span className="site-email ht-host">
+      <span className="site-email is-wide ht-host">
         <HoverText text={site.headerRight} />
       </span>
+      <a href="#/sensor" className="site-email is-phone ht-host" aria-current={page === "sensor" ? "page" : undefined}>
+        <HoverText text={site.sensorLink} />
+      </a>
     </header>
   )
 }
@@ -86,7 +89,7 @@ export function ProjectInfo({ info, name }: { info: Info; name: string }) {
   )
 }
 
-export function LeftPanel({ project, section = 0, docs = false }: { project: Project | null; section?: number; docs?: boolean }) {
+export function LeftPanel({ project, section = 0, docs = false, dial = true }: { project: Project | null; section?: number; docs?: boolean; /** false while the dial is off screen (phones, outside #/sensor) */ dial?: boolean }) {
   const info: Info | null = docs ? designSystem[section] : project ? (project.sections?.[section] ?? project) : null
   const key = docs ? "design-system" : project?.slug
   return (
@@ -97,7 +100,7 @@ export function LeftPanel({ project, section = 0, docs = false }: { project: Pro
     >
       <div className="pl-top mono" data-name="sensor-title">{site.sensorTitle}</div>
       <div className="pl-clock" data-name="sensor-dial">
-        <OrbitClock active={!info} />
+        <OrbitClock active={dial && !info} />
       </div>
       {docs && CAPTURE ? (
         <DocsInfoStack />

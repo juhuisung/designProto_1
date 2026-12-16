@@ -25,6 +25,9 @@
   --brand-rose: #f0c3c5;
   --brand-ivory: #f3e9d9;
 
+  /* ---------------------------------------------------------- colour, SDG */
+  --sdg-10: #dd1367;           /* official SDG 10 pink: the picked row in the SDG reel */
+
   /* ---------------------------------------------------------- colour, left-panel tints */
   --tint-mint: #e4e9e7;        /* LEVIT Project, Overview */
   --tint-sage: #e8e9dd;        /* Effortless */
@@ -39,6 +42,11 @@
   --glow-halo: #b2e2d0;        /* halo, lit state dot */
   --glow-deep: #68a891;        /* threads and numbers while lit */
   --glow-ink: #143328;         /* centre angle while lit */
+
+  /* ---------------------------------------------------------- colour, wireless signal */
+  --signal-inner: #76c69a;     /* dashed ring next to the knob */
+  --signal-outer: #9acfbb;     /* dashed ring outside it, outgoing wave */
+  --signal-glow: #c9d6d3;      /* soft light behind the rings */
 
   /* ---------------------------------------------------------- type, families */
   --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif; /* everything but labels; headings differ only by weight and size */
@@ -217,6 +225,8 @@
 .site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--color-blend); }
 .site-nav a.is-disabled { cursor: default; }
 .site-email { display: inline-flex; align-items: center; gap: var(--space-6); }
+.site-email.is-phone { display: none; color: var(--color-blend-55); }
+.site-email.is-phone[aria-current="page"] { color: var(--color-blend); }
 .arrow { display: inline-grid; width: 14px; height: 14px; overflow: hidden; }
 .arrow svg { grid-area: 1 / 1; width: 14px; height: 14px; transition: transform .42s var(--ease-out); }
 .arrow-next { transform: translate(-110%, 110%); }
@@ -328,7 +338,7 @@
 
 /* rows after the Overview slider wait for its last frame */
 .pm-row--seq ~ * { transition: opacity .9s ease, transform 1.2s var(--ease-out); }
-.pm.is-holding .pm-row--seq ~ * { opacity: 0; transform: translate3d(0, 80px, 0); pointer-events: none; }
+.pm.is-holding .pm-row--seq ~ *, .pm.is-holding .pm-sec:has(.pm-row--seq) ~ * { opacity: 0; transform: translate3d(0, 80px, 0); pointer-events: none; }
 
 /* ============================================================ live boxes */
 .fx-pair { align-items: stretch; }
@@ -345,11 +355,16 @@
 .fx-poster-nums { margin: 0; padding: 0; list-style: none; font-size: var(--text-box-l); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fx-poster-nums em { font-style: normal; opacity: .42; margin-left: .04em; }
 
-/* RunX-style colour names (LEVIT Project, right) */
-.fx-names { transition: background-color .7s cubic-bezier(.55, 0, .1, 1); }
-.fx-names-list { position: absolute; inset: 0; }
-.fx-name { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-size: var(--text-box-l); white-space: nowrap; color: var(--color-blend-55); transform: translate3d(0, calc(-50% + var(--o) * 1.08em), 0); transition: transform .7s cubic-bezier(.55, 0, .1, 1), color .7s cubic-bezier(.55, 0, .1, 1); }
-.fx-name.is-now { color: var(--color-title); }
+/* SDG reel (LEVIT Project, right) */
+.fx-sdg-defs { position: absolute; width: 0; height: 0; }
+.fx-sdg-box { position: absolute; inset: 0; overflow: hidden; font-size: var(--text-box-l); background: var(--brand-ivory); transition: background-color .45s var(--ease-out), color .45s var(--ease-out); }
+.fx-sdg-box.is-picked { background: var(--pick); color: var(--ink-on-dark); }
+.fx-sdg-reel { position: absolute; inset: 0; }
+.fx-sdg-row { position: absolute; left: 0; right: 0; top: 50%; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; will-change: transform, opacity; }
+.fx-sdg-title { position: absolute; left: 0; right: 0; top: 50%; margin: 0; transform: translateY(-50%); text-align: center; white-space: nowrap; }
+.fx-sdg-title > span { display: block; overflow: hidden; padding-bottom: .2em; margin-bottom: -.12em; }
+.fx-sdg-title > span > span { display: block; transform: translateY(125%); transition: transform .35s var(--ease-inout); }
+.fx-sdg-box.is-titled .fx-sdg-title > span > span { transform: none; transition: transform .9s var(--ease-out) calc(var(--i) * .1s); }
 
 /* Travala-style palette fan + type specimen (Keywords / Inclusive) */
 .fx-fan canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -400,6 +415,23 @@
 /* long pages in parts (Keywords) */
 .pm-sec { display: flex; flex-direction: column; gap: var(--frame-pad); }
 .pm-sec + .pm-sec { margin-top: var(--space-112); }
+/* a part's first image opens from a small card as it scrolls in (--q: 1 closed → 0 open) */
+.sec-enter { --q: 0; clip-path: inset(calc(var(--q) * 8%) calc(var(--q) * 32%) 0); }
+.pm .sec-enter .pm-tile-media { transform: none; opacity: 1; transition: none; }
+.pm .sec-enter .pm-hero img, .pm .sec-enter .pm-tile img { opacity: 1; transform: scale(calc(1 + var(--q) * .35)); transition: none; }
+/* wireless signal (Overview / Develop): drawn in units of the 822-wide Figma image */
+.sig { position: absolute; width: 24.33%; aspect-ratio: 1; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; fill: none; }
+.sig circle { transform-box: fill-box; transform-origin: center; }
+.sig-glow { stroke: var(--signal-glow); stroke-width: 27; animation: sig-breathe 4.8s ease-in-out infinite alternate; }
+.sig-ring { animation: sig-turn 24s linear infinite; }
+.sig-ring.is-inner { stroke: var(--signal-inner); stroke-dasharray: 2.8 2.8; animation-direction: reverse; }
+.sig-ring.is-outer { stroke: var(--signal-outer); stroke-dasharray: 4.4 4.4; }
+.sig-wave { stroke: var(--signal-outer); opacity: 0; animation: sig-wave 4.8s ease-out infinite; }
+.sig-wave.is-late { animation-delay: 2.4s; }
+@keyframes sig-turn { to { transform: rotate(360deg); } }
+@keyframes sig-breathe { from { opacity: .6; } to { opacity: 1; } }
+@keyframes sig-wave { 0% { opacity: 0; transform: scale(1); } 15% { opacity: .7; } 100% { opacity: 0; transform: scale(2.6); } }
+@media (prefers-reduced-motion: reduce) { .sig circle { animation: none; } }
 .pl-project-intro { display: flex; flex-direction: column; gap: var(--space-20); font-size: var(--text-14); line-height: var(--leading-body); }
 .pl-project-intro p { margin: 0; font-weight: var(--weight-light); }
 .pl-project-intro .pl-project-lead { font-weight: var(--weight-medium); }
@@ -522,11 +554,16 @@
 @media (max-width: 760px) {
   .home { padding: 0; }
   .panels { display: flex; flex-direction: column; gap: 0; }
-  .panel-left { margin: 0; flex: 0 0 50svh; padding: var(--space-20); }
+  /* home is all content; the sensor dial has its own page (#/sensor) */
+  .panel-left { display: none; margin: 0; padding: var(--space-20); }
   .panel-right { flex: 1 1 auto; }
-  .home.is-detail .panel-left { display: none; }
+  .home.is-sensor .panel-left { display: flex; flex: 1 1 auto; }
+  .home.is-sensor .panel-right { flex: 0 0 0px; } /* only its fixed header shows */
+  .home.is-sensor .pl-top { margin-top: var(--space-24); font-family: var(--font-body); font-weight: var(--weight-bold); font-size: var(--text-h3); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); text-transform: none; }
   .site-header { position: fixed; padding: var(--space-20); }
   .panel-left { padding-top: var(--space-64); }
+  .site-email.is-wide { display: none; }
+  .site-email.is-phone { display: inline-flex; }
   .site-nav { gap: var(--space-16); }
   /* home picker: smaller labels so the longest name fits beside the ticks */
   .ws-label { font-size: var(--text-14); }
@@ -548,7 +585,7 @@
 
   /* Overview turn: sticky slot, frames follow the scroll */
   .sl-track { position: relative; }
-  .pm.is-holding .pm-row--seq ~ * { opacity: 1; transform: none; pointer-events: auto; } /* never hold the rows below on phones */
+  .pm.is-holding .pm-row--seq ~ *, .pm.is-holding .pm-sec:has(.pm-row--seq) ~ * { opacity: 1; transform: none; pointer-events: auto; } /* never hold the rows below on phones */
   .sl-sticky { position: sticky; }
   /* lead images: zoom in from the dark when they come into view */
   .pm-hero img { opacity: 0; transform: scale(1.18); transition: transform 1.6s var(--ease-out), opacity 1s ease; }
