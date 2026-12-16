@@ -3,7 +3,7 @@ import type { MediaRow, Project, Tile } from "../content"
 import { site } from "../content"
 import { HoverText } from "./text"
 import { MobileInfo } from "./Chrome"
-import { useInView } from "./MediaExtras"
+import { SectionEnter, SignalRings, useInView } from "./MediaExtras"
 
 /** A part's lead image. On phones it zooms in from the dark once it scrolls into view. */
 function Hero({ tile, name, onOpen }: { tile: Tile; name: string; onOpen: (el: HTMLElement) => void }) {
@@ -113,6 +113,7 @@ function MediaTile({ tile, name, onOpen }: { tile: Tile; name: string; onOpen: (
     >
       <span className="pm-tile-media">
         <img src={tile.src} alt={tile.alt} loading="lazy" />
+        {tile.signal && <SignalRings {...tile.signal} />}
       </span>
     </button>
   )
@@ -128,7 +129,7 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
   useEffect(() => setPageBg(null), [project.slug])
   const dark = pageBg ? luminance(pageBg) < 0.4 : false
   // rows after a sequence wait until its last frame has been shown
-  const hasSeq = project.media.some((r) => r.kind === "sequence")
+  const hasSeq = (project.sections ?? [project]).some((p) => p.media.some((r) => r.kind === "sequence"))
   const [holding, setHolding] = useState(hasSeq && !capture)
   useEffect(() => setHolding(hasSeq && !capture), [project.slug, hasSeq, capture])
   useSmoothScroll(scroller, !capture, project.slug, gates)
@@ -165,7 +166,7 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
   const parts = project.sections ?? [project]
   const tiles: Tile[] = []
   parts.forEach((part) => {
-    tiles.push(part.hero)
+    if (part.hero) tiles.push(part.hero)
     part.media.forEach((r) => {
       if (r.kind === "pair") tiles.push(...r.tiles)
       else if (r.kind === "words") tiles.push(...r.tiles, ...(r.below ? [r.below] : []))
@@ -277,12 +278,18 @@ export function ProjectPage({ project, next, capture, onNext, onClose, onSection
       >
         <div className={`pm${holding ? " is-holding" : ""}`}>
           {parts.map((part, pi) => {
-            const heroAt = n === 0 && pi === 0 ? 0 : ++n
+            const heroAt = !part.hero || (n === 0 && pi === 0) ? n : ++n
+            const hero = part.hero && (
+              <Hero tile={part.hero} name={`media/${project.slug}/hero${pi ? `-${pi + 1}` : ""}`} onOpen={(el) => openAt(heroAt)(el)} />
+            )
+            const rows = part.media.map((row, r) => renderRow(row, `${pi}-${r}`))
+            // parts after the first open with their lead image (or first row) growing in
+            const lead = hero ?? rows.shift()
             const content = (
               <>
                 <MobileInfo info={part} name={`project/${project.slug}/info-m${pi ? `-${pi + 1}` : ""}`} />
-                <Hero tile={part.hero} name={`media/${project.slug}/hero${pi ? `-${pi + 1}` : ""}`} onOpen={(el) => openAt(heroAt)(el)} />
-                {part.media.map((row, r) => renderRow(row, `${pi}-${r}`))}
+                {pi > 0 ? <SectionEnter scroller={scroller}>{lead}</SectionEnter> : lead}
+                {rows}
               </>
             )
             return sectioned ? (

@@ -158,7 +158,7 @@ export function DesignSystemPage({
           <MobileInfo info={designSystem[0]} name="design-system/info-m-1" />
           <Card className="ds-cover">
             <h2 className="ds-display">
-              <RevealWords text="Simply lit." delay={0.2} />
+              <RevealWords text="Simply light." delay={0.2} />
               <br />
               <RevealWords text="Simply tokens." delay={0.35} />
             </h2>
@@ -348,17 +348,16 @@ export function DesignSystemPage({
           <MobileInfo info={designSystem[4]} name="design-system/info-m-5" />
           <Card title="Components">
             <div className="ds-comps">
-              <Comp name="Label" tokens="mono, text-mono-12, color-body">
+              <Comp name="Label">
                 <span className="mono pl-project-label">Background</span>
               </Comp>
-              <Comp name="Nav link" tokens="mono, color-blend, letter roll">
+              <Comp name="Nav link">
                 <span className="ds-nav mono ht-host">
                   <HoverText text="Work" />
                 </span>
               </Comp>
               <Comp
                 name="Detail row"
-                tokens="text-14, weight-light, color-divider"
                 wide
               >
                 <div className="pl-project is-split is-in ds-static">
@@ -380,7 +379,7 @@ export function DesignSystemPage({
                   </div>
                 </div>
               </Comp>
-              <Comp name="Media tile" tokens="panel-radius, scale-in reveal">
+              <Comp name="Media tile">
                 <span className="pm-tile is-in ds-tile">
                   <span className="pm-tile-media">
                     <img src={`${BASE}images/site/ov-knob.jpg`} alt="" />
@@ -389,7 +388,6 @@ export function DesignSystemPage({
               </Comp>
               <Comp
                 name="Box type"
-                tokens="font-body, weight-bold, tracking-display"
               >
                 <span
                   className="ds-boxtype"
@@ -400,11 +398,10 @@ export function DesignSystemPage({
               </Comp>
               <Comp
                 name="Heading"
-                tokens="font-body, weight-bold, tracking-heading"
               >
                 <span className="ds-heading-sample">Effortless</span>
               </Comp>
-              <Comp name="Close button" tokens="color-bg, panel-radius">
+              <Comp name="Close button">
                 <span className="pr-close ds-static-btn" aria-hidden="true">
                   <svg viewBox="0 0 20 20" fill="none">
                     <path
@@ -461,12 +458,10 @@ export function DesignSystemPage({
 let compN = 0
 function Comp({
   name,
-  tokens,
   children,
   wide,
 }: {
   name: string
-  tokens: string
   children: ReactNode
   wide?: boolean
 }) {
@@ -475,7 +470,6 @@ function Comp({
     <div className={`ds-comp ds-item${wide ? " is-wide" : ""}`} style={st(i)}>
       <div className="ds-comp-stage">{children}</div>
       <span className="ds-token mono">{name}</span>
-      <span className="ds-note">{tokens}</span>
     </div>
   )
 }

@@ -15,10 +15,10 @@ const IN_STAGGER = 22 // delay between threads when the ring is drawn back
 const PAUSE_MS = 350 // empty dial before the next ring starts
 const CENTRE_MS = 150 // how often the centre angle may change
 
-/* phones: fewer, slower numbers so they don't overlap — one reading every 2 s, drawn as two threads */
+/* phones: fewer, slower numbers so they don't overlap — one reading every 2 s, each on a single thread */
 const PHONE_GAP = 2000 // ms between readings
 const PHONE_CENTRE_MS = 1000 // ms between centre-angle changes
-const PHONE_THREADS = 2 // threads per reading (one carries the number)
+const PHONE_STEP = 2 // ring places per reading: numbers sit twice as far apart, the ring still fills in the same time
 
 /* no board: the dial breathes very slowly on its own so people can watch the light come up and go down */
 const DEMO_PERIOD = 32000 // one full rise and fall (ms)
@@ -92,18 +92,16 @@ export function OrbitClock({ active = true }: { active?: boolean }) {
     const phone = window.matchMedia("(max-width: 760px)").matches
     const gap = phone ? PHONE_GAP : READING_GAP
     const centreMs = phone ? PHONE_CENTRE_MS : CENTRE_MS
-    const threads = phone ? PHONE_THREADS : 1
+    const step = phone ? PHONE_STEP : 1
 
     const place = (tilt: number, at: number) => {
-      for (let k = 0; k < threads; k++) {
-        head++
-        const slot = head % SLOTS
-        seqOf[slot] = head
-        born[slot] = at + k * 140
-        const el = spans.current[slot]
-        // only the last thread of a reading carries its number
-        if (el) el.textContent = k === threads - 1 ? String(Math.round(tilt)) : ""
-      }
+      // places skipped between readings stay empty
+      for (let k = 1; k < step; k++) seqOf[++head % SLOTS] = -1
+      const slot = ++head % SLOTS
+      seqOf[slot] = head
+      born[slot] = at
+      const el = spans.current[slot]
+      if (el) el.textContent = String(Math.round(tilt))
     }
 
     const unsub = subscribeSensor(
@@ -125,7 +123,7 @@ export function OrbitClock({ active = true }: { active?: boolean }) {
           seqOf.fill(-1)
           collapseAt = 0
           ringStart = head + 1
-          rows.slice(-Math.round(INTRO / threads)).forEach((r, i) => place(r.tilt, t0 + i * 45 * threads))
+          rows.slice(-Math.round(INTRO / step)).forEach((r, i) => place(r.tilt, t0 + i * 45 * step))
           headF = head
           lastLabelAt = t0
         },

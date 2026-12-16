@@ -17,6 +17,12 @@
 export type Reading = { tilt: number; level: number; brightness: number; on: boolean }
 export type SensorStatus = "connecting" | "connected" | "offline"
 
+/**
+ * Tilt the board reports while the lamp stands untouched (measured 2026-12-15: 1.7–2.0°, mean 1.87°).
+ * It is subtracted so the resting lamp reads 0°. Re-measure if the board is remounted.
+ */
+export const TILT_ZERO = 1.87
+
 /** the dial adds at most one number to the ring every this many ms */
 export const READING_GAP = 1500
 
@@ -34,8 +40,9 @@ const RECENT_MAX = 30
 const parse = (o: unknown): Reading | null => {
   if (!o || typeof o !== "object") return null
   const r = o as Record<string, unknown>
-  const tilt = Number(r.tilt)
-  if (!Number.isFinite(tilt)) return null
+  const raw = Number(r.tilt)
+  if (!Number.isFinite(raw)) return null
+  const tilt = Math.max(0, raw - TILT_ZERO) // resting lamp = 0°
   const level = Math.min(1, Math.max(0, Number(r.level) || 0))
   return { tilt, level, brightness: Number(r.brightness) || 0, on: r.on === true || (r.on === undefined && level > 0) }
 }

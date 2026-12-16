@@ -12,7 +12,7 @@ import { tok } from "./tokens"
 const BASE = import.meta.env.BASE_URL
 const img = (file: string) => `${BASE}images/${file}`
 
-export type Tile = { src: string; alt: string; ratio: number; fit?: "cover" | "contain"; bg?: string }
+export type Tile = { src: string; alt: string; ratio: number; fit?: "cover" | "contain"; bg?: string; /** wireless signal rings around this point, in % of the image */ signal?: { x: number; y: number } }
 
 /** LEVIT colour palette (Figma note: "LEVIT의 5가지 컬러") */
 export const palette = {
@@ -37,12 +37,13 @@ export type Swatch = { name: string; ko: string; color: string }
 
 /**
  * RunX-style pair: a typographic poster whose figures count up (left)
- * and a solid colour box that cycles through the palette names (right).
+ * and a reel of the 17 SDGs that spins, slows down and picks one (right).
  */
 export type FigureRow = {
   kind: "figures"
   poster: { title: string; meta: [string, string]; rows: { label: string; value: number; decimals?: number; suffix?: string }[] }
-  colors: Swatch[]
+  /** `color` (token reference) floods the box when the reel stops on `pick` */
+  sdg: { total: number; pick: number; title: string; color: string }
   /** height / width of each box */
   ratio: number
 }
@@ -94,7 +95,7 @@ export type Info = {
 }
 
 /** One part of a long page; the left panel switches to it when it scrolls in. */
-export type Section = Info & { hero: Tile; media: MediaRow[] }
+export type Section = Info & { /** full-height lead image; without it the part opens with its first media row */ hero?: Tile; media: MediaRow[] }
 
 export type Project = Info & {
   slug: string
@@ -126,6 +127,8 @@ export const site = {
     mobile: "모바일에서는 천천히 스크롤하며 감상해주세요.",
   },
   headerRight: "Design prototyping",
+  /** phones: takes the place of headerRight and opens the dial's own page (#/sensor) */
+  sensorLink: "Tilting sensor",
   nextLabel: "Next",
 }
 
@@ -142,6 +145,9 @@ const T = {
   ovArm: S("ov-arm.jpg", "Close-up of the LEVIT handle joint", 823, 395),
   ovKnob: S("ov-knob.jpg", "Close-up of the brushed aluminium knob", 407, 407),
   ovGlass: S("ov-glass.jpg", "Close-up of the ribbed translucent shade", 407, 407),
+  ovDevBody: S("ov-dev-body.jpg", "LEVIT with a USB-C port at the foot of its handle", 406, 406),
+  ovDevPort: S("ov-dev-port.jpg", "Close-up of a USB-C cable plugged into LEVIT", 406, 406),
+  ovDevPhone: { ...S("ov-dev-phone.jpg", "A phone pairing with LEVIT over Bluetooth", 822, 551), signal: { x: 40.4, y: 30.6 } } as Tile,
   kwHero: S("kw-next.jpg", "A man lighting his way with LEVIT", 481, 360),
   effHero: S("kw-eff-hero.jpg", "An older man walking through his living room, lighting the way with LEVIT", 823, 884),
   effJust: S("kw-just.jpg", "A hand lifting the mint LEVIT by its handle", 407, 407),
@@ -165,6 +171,49 @@ const turn: Tile[] = [
   S("ov-seq2.jpg", "LEVIT, three-quarter view", 823, 552),
   S("ov-seq3.jpg", "LEVIT, top view", 823, 552),
   S("ov-seq4.jpg", "LEVIT, back view", 823, 552),
+]
+
+/** Overview (Figma "04 Project — night-ritual"): the concept, then how the product was developed further. */
+const overviewSections: Section[] = [
+  {
+    category: "Design",
+    title: "Overview",
+    tint: tok("tint-mint"),
+    detailLayout: "stack",
+    details: [
+      {
+        label: "Concept",
+        lead: "LEVIT: Portable Tilting Lamp",
+        value:
+          "기울기 센서를 활용해 들어 올리는 동작만으로 빛을 켜고, 자연스러운 움직임으로 빛의 방향과 밝기를 조절하는 휴대용 조명입니다. 직관적인 인터랙션과 인체공학적인 형태를 통해 일상 속 다양한 상황에서 편안한 조명 경험을 제공합니다.",
+      },
+      { label: "Design Keywords", value: "Effortless, Retro-Chic, Inclusive" },
+      { label: "Mood", value: "부드러운, 레트로 시크, 감각적인" },
+      { label: "Shape", value: "원통형, 산업적 디자인" },
+      { label: "CMF", value: "파스텔 민트, 반광택, 알루미늄, 반투명" },
+    ],
+    hero: T.ovHero,
+    media: [
+      { kind: "sequence", frames: turn },
+      { kind: "full", tile: T.ovColors },
+      { kind: "full", tile: T.ovArm },
+      { kind: "pair", tiles: [T.ovKnob, T.ovGlass] },
+    ],
+  },
+  {
+    category: "Industrial",
+    title: "Develop",
+    tint: tok("tint-mint"),
+    detailLayout: "split",
+    details: [
+      { label: "Charging port", value: "USB-C 충전 단자를 추가해 더욱 자유롭게 휴대할 수 있도록 개선했습니다." },
+      { label: "Bluetooth", value: "블루투스 연결을 통해 스마트폰으로 램프의 위치를 확인하고, 원격으로 조명을 제어할 수 있도록 확장했습니다." },
+    ],
+    media: [
+      { kind: "pair", tiles: [T.ovDevBody, T.ovDevPort] },
+      { kind: "full", tile: T.ovDevPhone },
+    ],
+  },
 ]
 
 /** Concept — Keywords (Figma "05 Project — cmf-study"): three parts, the left panel follows. */
@@ -333,7 +382,7 @@ export const projects: Project[] = [
             { label: "인구 대비", value: 5.1, decimals: 1, suffix: "%" },
           ],
         },
-        colors: swatches,
+        sdg: { total: 17, pick: 10, title: "Reduced\nInequalities", color: tok("sdg-10") },
         ratio: 544 / 408,
       },
       { kind: "full", tile: { ...T.lpWalk, ratio: 823 / 892 } },
@@ -342,31 +391,12 @@ export const projects: Project[] = [
   },
   {
     slug: "overview",
-    title: "Overview",
-    category: "Design",
+    ...overviewSections[0],
     year: "2026",
-    tint: tok("tint-mint"),
     hero: T.ovHero,
-    detailLayout: "stack",
-    details: [
-      {
-        label: "Concept",
-        lead: "LEVIT: Portable Tilting Lamp",
-        value:
-          "기울기 센서를 활용해 들어 올리는 동작만으로 빛을 켜고, 자연스러운 움직임으로 빛의 방향과 밝기를 조절하는 휴대용 조명입니다. 직관적인 인터랙션과 인체공학적인 형태를 통해 일상 속 다양한 상황에서 편안한 조명 경험을 제공합니다.",
-      },
-      { label: "Design Keywords", value: "Effortless, Retro-Chic, Inclusive" },
-      { label: "Mood", value: "부드러운, 레트로 시크, 감각적인" },
-      { label: "Shape", value: "원통형, 산업적 디자인" },
-      { label: "CMF", value: "파스텔 민트, 반광택, 알루미늄, 반투명" },
-    ],
     tags: ["Design", "Concept", "Detail"],
-    media: [
-      { kind: "sequence", frames: turn },
-      { kind: "full", tile: T.ovColors },
-      { kind: "full", tile: T.ovArm },
-      { kind: "pair", tiles: [T.ovKnob, T.ovGlass] },
-    ],
+    media: [],
+    sections: overviewSections,
   },
   {
     slug: "keywords",
@@ -374,7 +404,7 @@ export const projects: Project[] = [
     category: "Concept",
     title: "Keywords",
     year: "2026",
-    hero: keywordSections[0].hero,
+    hero: T.effHero,
     tags: ["Effortless", "Retro-Chic", "Inclusive"],
     media: [],
     sections: keywordSections,

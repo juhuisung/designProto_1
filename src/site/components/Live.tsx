@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
+import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from "react"
 import type { FigureRow, SpecimenRow, Swatch, Tile } from "../content"
 import { CAPTURE } from "../env"
 import { hexOf, raw, rgbOf } from "../tokens"
@@ -125,32 +125,108 @@ function FigurePoster({ poster }: { poster: FigureRow["poster"] }) {
   )
 }
 
-const NAME_HOLD = 1.05
-const NAME_MOVE = 0.7
+/* SDG reel timings (s) */
+const REEL_SPIN = 4.4 // fast → slow → stop
+const REEL_BEAT = 0.7 // the picked row rests in the middle, box flooded with its colour
+const REEL_LIFT = 0.9 // it moves to the top while its title rises
+const REEL_READ = 4 // title stays readable
+const REEL_BACK = 0.7 // everything returns before the next spin
+const REEL_CYCLE = REEL_SPIN + REEL_BEAT + REEL_LIFT + REEL_READ + REEL_BACK
+const REEL_LAPS = 2 // full turns of the reel per spin
+const REEL_STEP = 1.08 // row height, in em
+const REEL_TOP = 4.6 // gap above the picked row once it is at the top, in % of the box width
 
-/** Right: a solid colour box; the names scroll up a line and the colour follows. */
-function ColorNames({ colors }: { colors: Swatch[] }) {
+/** distance covered (0–1) at time x (0–1): a short run-up, then a long slow-down */
+const REEL_UP = 0.08
+const REEL_POW = 2.6
+const reelRun = (x: number) => {
+  const down = (1 - REEL_UP) / REEL_POW
+  const d = x < REEL_UP ? (x * x) / (2 * REEL_UP) : REEL_UP / 2 + down * (1 - Math.pow((1 - x) / (1 - REEL_UP), REEL_POW))
+  return d / (REEL_UP / 2 + down)
+}
+
+/**
+ * Right: the SDGs run upwards like a slot machine, slow down and stop on one;
+ * the box takes its colour, the row moves to the top and its title appears.
+ */
+function SdgReel({ sdg, ratio }: { sdg: FigureRow["sdg"]; ratio: number }) {
   const box = useRef<HTMLDivElement>(null)
-  const on = useOnScreen(box)
-  const [k, setK] = useState(0) // grows forever; colour = k mod N
-  const N = colors.length
+  const rows = useRef<(HTMLSpanElement | null)[]>([])
+  const blur = useRef<SVGFEGaussianBlurElement>(null)
+  const blurId = useId()
+  const seen = useOnScreen(box)
+  const inside = useOnScreen(box, "-20% 0px")
+  const [run, setRun] = useState(false)
+  const [still] = useState(() => CAPTURE || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+  // starts once the box is well inside the view; rewinds only when it has left completely
   useEffect(() => {
-    if (!on || CAPTURE) return
-    const id = window.setInterval(() => setK((v) => v + 1), (NAME_HOLD + NAME_MOVE) * 1000)
-    return () => window.clearInterval(id)
-  }, [on])
-  const at = (i: number) => colors[((i % N) + N) % N]
-  const cur = at(k)
-  const rows = []
-  for (let i = k - 4; i <= k + 4; i++) rows.push(i)
+    if (!seen) setRun(false)
+    else if (inside) setRun(true)
+  }, [seen, inside])
+  const N = sdg.total
+  const pick = sdg.pick - 1
+
+  /** pos: row in the middle (fractional), speed: rows per second, lift: 0 = middle, 1 = at the top */
+  const paint = (pos: number, speed: number, lift: number, picked: boolean, titled: boolean) => {
+    const el = box.current
+    if (!el) return
+    const font = parseFloat(getComputedStyle(el).fontSize)
+    const top = (ratio * el.clientWidth) / 2 - (REEL_TOP / 100) * el.clientWidth - font / 2
+    rows.current.forEach((r, i) => {
+      if (!r) return
+      const d = ((((i - pos + N / 2) % N) + N) % N) - N / 2
+      const mine = i === pick
+      r.style.transform = `translate3d(0, calc(-50% + ${d * REEL_STEP * font - (mine ? top * lift : 0)}px), 0)`
+      r.style.opacity = String((0.28 + 0.72 * clamp01(1 - Math.abs(d))) * (mine ? 1 : clamp01(1 - lift * 2.5)))
+    })
+    // vertical smear, like a real reel
+    blur.current?.setStdDeviation(0, speed > 1.5 ? speed * font * 0.006 : 0)
+    el.classList.toggle("is-picked", picked)
+    el.classList.toggle("is-titled", titled)
+  }
+
+  useEffect(() => {
+    if (still) paint(pick, 0, 1, true, true)
+    else if (!run) paint(0, 0, 0, false, false)
+  }, [run, still]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useLoop(run && !still, (time) => {
+    const t = time % REEL_CYCLE
+    if (t < REEL_SPIN) {
+      const from = time < REEL_CYCLE ? 0 : pick // later spins carry on from the picked row
+      const dist = REEL_LAPS * N + pick - from
+      const x = t / REEL_SPIN
+      const speed = ((reelRun(Math.min(1, x + 0.005)) - reelRun(x)) * dist) / (0.005 * REEL_SPIN)
+      return paint(from + dist * reelRun(x), speed, 0, false, false)
+    }
+    const a = t - REEL_SPIN - REEL_BEAT
+    const back = a - REEL_LIFT - REEL_READ
+    if (back > 0) return paint(pick, 0, 1 - swing(clamp01(back / REEL_BACK)), false, false)
+    paint(pick, 0, swing(clamp01(a / REEL_LIFT)), true, a > REEL_LIFT * 0.35)
+  })
+
   return (
-    <div className="fx-names" ref={box} style={{ background: cur.color } as CSSProperties} role="img" aria-label={`LEVIT colours: ${colors.map((c) => c.name).join(", ")}`}>
-      <div className="fx-names-list" aria-hidden="true">
-        {rows.map((i) => (
-          <span key={i} className={`fx-name${i === k ? " is-now" : ""}`} style={{ "--o": i - k } as CSSProperties}>
-            {at(i).name}
-          </span>
-        ))}
+    <div className="fx-sdg" style={{ "--pick": sdg.color } as CSSProperties} role="img" aria-label={`SDG ${sdg.pick}, ${sdg.title.replace("\n", " ")}`}>
+      <svg className="fx-sdg-defs" aria-hidden="true">
+        <filter id={blurId}>
+          <feGaussianBlur ref={blur} stdDeviation="0 0" />
+        </filter>
+      </svg>
+      <div className="fx-sdg-box" ref={box} aria-hidden="true">
+        <div className="fx-sdg-reel" style={{ filter: `url("#${blurId}")` }}>
+          {Array.from({ length: N }, (_, i) => (
+            <span key={i} className="fx-sdg-row" ref={(n) => void (rows.current[i] = n)}>
+              SDG {i + 1}
+            </span>
+          ))}
+        </div>
+        <p className="fx-sdg-title">
+          {sdg.title.split("\n").map((l, i) => (
+            <span key={l}>
+              <span style={{ "--i": i } as CSSProperties}>{l}</span>
+            </span>
+          ))}
+        </p>
       </div>
     </div>
   )
@@ -160,7 +236,7 @@ export function FigurePair({ row }: { row: FigureRow }) {
   return (
     <div className="pm-row fx-pair" style={{ "--ratio": 1 / row.ratio } as CSSProperties}>
       <FigurePoster poster={row.poster} />
-      <ColorNames colors={row.colors} />
+      <SdgReel sdg={row.sdg} ratio={row.ratio} />
     </div>
   )
 }

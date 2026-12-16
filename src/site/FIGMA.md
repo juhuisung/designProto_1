@@ -17,18 +17,20 @@ Figma file: https://www.figma.com/design/e9eNN5LXxChygNBEKziztm (Page 1)
   `media` rows: `pair` = two tiles, `full` = one wide tile, `split` = tall image + two stacked
   boxes, `sequence` = Overview slider — pins in the middle of the view and turns the wheel into
   sideways slides (`PX_PER_FRAME` in components/Dramatic.tsx sets the speed; rows below stay hidden
-  until the last frame), `figures` = LEVIT Project pair: poster with counting figures + colour box
-  cycling the colour names (no hex shown), `specimen` = Inclusive pair: palette fan + looping type
+  until the last frame), `figures` = LEVIT Project pair: poster with counting figures + SDG reel that
+  spins, stops on SDG 10 and shows its title (`REEL_*` timings in Live.tsx), `specimen` = Inclusive pair: palette fan + looping type
   specimen, `words` = two images with JUST/LIFT standing up on scroll, `fade` = one shot in each
   colourway cross-fading, `rise` = Scenario slot that pins mid-view while each next image rises
   from below over the last, `embed` = an animation page from `public/anim/` in an iframe
   (Components uses `public/anim/assembly?scrub=1`: the page scroll drives its timeline, and the
   animation reports its background colour so the whole right panel follows it, white → black).
   The live boxes are in components/Live.tsx.
-  A project with `sections` (Keywords, Scenario) is several parts in one page; each part has its own
+  A tile with `signal` gets the animated Bluetooth rings (Overview / Develop).
+  From the second part on, a part's first image opens as it scrolls in (`SectionEnter` in MediaExtras.tsx).
+  A project with `sections` (Overview, Keywords, Scenario) is several parts in one page; each part has its own
   left-panel text and tint, and the left panel switches when that part reaches mid-screen.
   Colours come from `palette` in content.ts (LEVIT's five colours).
-- **Sensor dial** (home, left) → real board data. `sensor-bridge.ts` (project root, dev server only)
+- **Sensor dial** (home, left; on phones its own page, `#/sensor`) → real board data. `sensor-bridge.ts` (project root, dev server only)
   reads the ESP32 on USB (115200 baud, JSON lines `{"tilt","level","brightness","on"}`) and
   streams it to `/__sensor`; `src/site/sensor.ts` receives it; `components/OrbitClock.tsx` draws it.
   Glow colour/strength → `MINT` in OrbitClock.tsx and the `.panel-left::before` / `.orbit-*` rules.
